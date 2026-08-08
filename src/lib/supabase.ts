@@ -41,7 +41,7 @@ class LocalStorageDatabase {
   }
 
   public seedDefaults() {
-    if (localStorage.getItem('eon8_db_seeded_v2')) return;
+    if (localStorage.getItem('eon8_db_seeded_v3')) return;
 
     // Seed Profiles
     this.setTable('profiles', [
@@ -311,7 +311,7 @@ class LocalStorageDatabase {
       },
     ]);
 
-    localStorage.setItem('eon8_db_seeded_v2', 'true');
+    localStorage.setItem('eon8_db_seeded_v3', 'true');
   }
 
   public get<T>(table: string): T[] {
