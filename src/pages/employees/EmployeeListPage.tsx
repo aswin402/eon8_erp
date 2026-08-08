@@ -447,12 +447,6 @@ export default function EmployeeListPage() {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end items-center gap-1">
-                          <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-muted" onClick={(e) => {
-                            e.stopPropagation();
-                            navigate(`/employees/${emp.id}`);
-                          }} title="View Profile">
-                            <Eye className="h-4 w-4 text-muted-foreground" />
-                          </Button>
                           {isAdmin && (
                             <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-muted" onClick={(e) => {
                               e.stopPropagation();
