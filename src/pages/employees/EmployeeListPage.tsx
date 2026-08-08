@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/providers/AuthProvider';
-import { useEmployees, useCreateEmployee } from '@/hooks/useEmployees';
-import { createEmployeeSchema, type CreateEmployeeValues } from '@/validators/employee';
+import { useEmployees, useCreateEmployee, useUpdateEmployee, useDeleteEmployee } from '@/hooks/useEmployees';
+import { createEmployeeSchema, updateEmployeeSchema, type CreateEmployeeValues, type UpdateEmployeeValues } from '@/validators/employee';
 import type { EmployeeFilters } from '@/types/employee';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -23,6 +23,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  DialogFooter,
 } from '@/components/ui/dialog';
 import {
   Form,
@@ -42,10 +43,10 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Loader2, Search, UserPlus, Mail, Eye } from 'lucide-react';
+import { Loader2, Search, UserPlus, Mail, Eye, Edit2, Trash2, Check } from 'lucide-react';
 
 export default function EmployeeListPage() {
-  const { isAdmin } = useAuth();
+  const { isAdmin, profile: currentUserProfile } = useAuth();
   const navigate = useNavigate();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
@@ -59,6 +60,11 @@ export default function EmployeeListPage() {
 
   const { data: employeesData, isLoading } = useEmployees(filters);
   const createEmployeeMutation = useCreateEmployee();
+  const updateEmployeeMutation = useUpdateEmployee();
+  const deleteEmployeeMutation = useDeleteEmployee();
+
+  const [editingEmployee, setEditingEmployee] = useState<any | null>(null);
+  const [deactivatingEmployee, setDeactivatingEmployee] = useState<any | null>(null);
 
   // Create Form Hook
   const form = useForm<CreateEmployeeValues>({
@@ -76,6 +82,36 @@ export default function EmployeeListPage() {
     },
   });
 
+  // Edit Form Hook
+  const updateForm = useForm<UpdateEmployeeValues>({
+    resolver: zodResolver(updateEmployeeSchema),
+    defaultValues: {
+      full_name: '',
+      role: 'employee',
+      department: '',
+      designation: '',
+      phone: '',
+      date_of_birth: '',
+      date_of_join: '',
+      is_active: true,
+    },
+  });
+
+  useEffect(() => {
+    if (editingEmployee) {
+      updateForm.reset({
+        full_name: editingEmployee.full_name,
+        role: editingEmployee.role,
+        department: editingEmployee.department || '',
+        designation: editingEmployee.designation || '',
+        phone: editingEmployee.phone || '',
+        date_of_birth: editingEmployee.date_of_birth || '',
+        date_of_join: editingEmployee.date_of_join || '',
+        is_active: editingEmployee.is_active,
+      });
+    }
+  }, [editingEmployee]);
+
   const onSubmit = async (values: CreateEmployeeValues) => {
     try {
       await createEmployeeMutation.mutateAsync(values);
@@ -83,6 +119,40 @@ export default function EmployeeListPage() {
       form.reset();
     } catch (err: any) {
       // Error handled by hook mutation
+    }
+  };
+
+  const onEditSubmit = async (values: UpdateEmployeeValues) => {
+    if (!editingEmployee) return;
+    try {
+      await updateEmployeeMutation.mutateAsync({ id: editingEmployee.id, values });
+      setEditingEmployee(null);
+    } catch (err: any) {
+      // Error handled by hook
+    }
+  };
+
+  const handleDeactivate = async () => {
+    if (!deactivatingEmployee) return;
+    try {
+      await deleteEmployeeMutation.mutateAsync(deactivatingEmployee.id);
+      setDeactivatingEmployee(null);
+    } catch (err: any) {
+      // Error handled by hook
+    }
+  };
+
+  const handleReactivate = async (emp: any) => {
+    try {
+      await updateEmployeeMutation.mutateAsync({
+        id: emp.id,
+        values: {
+          full_name: emp.full_name,
+          is_active: true,
+        },
+      });
+    } catch (err: any) {
+      // Error handled by hook
     }
   };
 
@@ -376,12 +446,38 @@ export default function EmployeeListPage() {
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-muted" onClick={(e) => {
-                          e.stopPropagation();
-                          navigate(`/employees/${emp.id}`);
-                        }}>
-                          <Eye className="h-4 w-4 text-muted-foreground" />
-                        </Button>
+                        <div className="flex justify-end items-center gap-1">
+                          <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-muted" onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/employees/${emp.id}`);
+                          }} title="View Profile">
+                            <Eye className="h-4 w-4 text-muted-foreground" />
+                          </Button>
+                          {isAdmin && (
+                            <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-muted" onClick={(e) => {
+                              e.stopPropagation();
+                              setEditingEmployee(emp);
+                            }} title="Edit Profile">
+                              <Edit2 className="h-4 w-4 text-primary" />
+                            </Button>
+                          )}
+                          {isAdmin && emp.id !== currentUserProfile?.id && emp.is_active && (
+                            <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-muted hover:text-destructive" onClick={(e) => {
+                              e.stopPropagation();
+                              setDeactivatingEmployee(emp);
+                            }} title="Deactivate">
+                              <Trash2 className="h-4 w-4 text-destructive" />
+                            </Button>
+                          )}
+                          {isAdmin && emp.id !== currentUserProfile?.id && !emp.is_active && (
+                            <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-muted hover:text-green-600" onClick={(e) => {
+                              e.stopPropagation();
+                              handleReactivate(emp);
+                            }} title="Reactivate" disabled={updateEmployeeMutation.isPending}>
+                              <Check className="h-4 w-4 text-green-500" />
+                            </Button>
+                          )}
+                        </div>
                       </TableCell>
                     </TableRow>
                   );
@@ -431,6 +527,150 @@ export default function EmployeeListPage() {
             )}
           </div>
         </div>
+      )}
+
+      {editingEmployee && (
+        <Dialog open={!!editingEmployee} onOpenChange={(open: boolean) => !open && setEditingEmployee(null)}>
+          <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Edit Profile Record</DialogTitle>
+              <DialogDescription>Modify employee profile details.</DialogDescription>
+            </DialogHeader>
+            <Form {...updateForm}>
+              <form onSubmit={updateForm.handleSubmit(onEditSubmit)} className="space-y-4 py-2">
+                <FormField
+                  control={updateForm.control}
+                  name="full_name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Full Name *</FormLabel>
+                      <FormControl>
+                        <Input {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                {isAdmin && (
+                  <FormField
+                    control={updateForm.control}
+                    name="role"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Access Role *</FormLabel>
+                        <Select onValueChange={(val: any) => field.onChange(val)} defaultValue={field.value || 'employee'}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select a role" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="employee">Employee</SelectItem>
+                            <SelectItem value="admin">Admin</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={updateForm.control}
+                    name="department"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Department</FormLabel>
+                        <FormControl>
+                          <Input disabled={!isAdmin} {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={updateForm.control}
+                    name="designation"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Designation</FormLabel>
+                        <FormControl>
+                          <Input disabled={!isAdmin} {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                <FormField
+                  control={updateForm.control}
+                  name="phone"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Phone Number</FormLabel>
+                      <FormControl>
+                        <Input placeholder="+91 98765 43210" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={updateForm.control}
+                    name="date_of_birth"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Date of Birth</FormLabel>
+                        <FormControl>
+                          <Input type="date" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={updateForm.control}
+                    name="date_of_join"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Date of Join</FormLabel>
+                        <FormControl>
+                          <Input type="date" disabled={!isAdmin} {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                <Button type="submit" className="w-full" disabled={updateEmployeeMutation.isPending}>
+                  {updateEmployeeMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Save Changes
+                </Button>
+              </form>
+            </Form>
+          </DialogContent>
+        </Dialog>
+      )}
+
+      {deactivatingEmployee && (
+        <Dialog open={!!deactivatingEmployee} onOpenChange={(open: boolean) => !open && setDeactivatingEmployee(null)}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Deactivate Employee</DialogTitle>
+              <DialogDescription>
+                Are you sure you want to deactivate {deactivatingEmployee.full_name}? They will no longer be able to log in or request leaves.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter className="mt-4">
+              <Button variant="outline" onClick={() => setDeactivatingEmployee(null)}>Cancel</Button>
+              <Button variant="destructive" onClick={handleDeactivate} disabled={deleteEmployeeMutation.isPending}>
+                {deleteEmployeeMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Confirm Deactivation
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       )}
     </div>
   );
