@@ -280,6 +280,7 @@ class MockQueryBuilder {
   private data: any[];
   private isSingle = false;
   private shouldCount = false;
+  private isDelete = false;
 
   constructor(table: string) {
     this.table = table;
@@ -358,6 +359,14 @@ class MockQueryBuilder {
   }
 
   private async execute() {
+    if (this.isDelete) {
+      const tableData = mockDb.get<any>(this.table);
+      const matchIds = this.data.map((item) => item.id);
+      const updatedTable = tableData.filter((item) => !matchIds.includes(item.id));
+      mockDb.set(this.table, updatedTable);
+      return { data: null, error: null };
+    }
+
     let result: any = this.data;
     if (this.isSingle) {
       result = this.data[0] || null;
@@ -438,12 +447,9 @@ class MockQueryBuilder {
     return this;
   }
 
-  async delete() {
-    const tableData = mockDb.get<any>(this.table);
-    const matchIds = this.data.map((item) => item.id);
-    const updatedTable = tableData.filter((item) => !matchIds.includes(item.id));
-    mockDb.set(this.table, updatedTable);
-    return { data: null, error: null };
+  delete() {
+    this.isDelete = true;
+    return this;
   }
 
   private handleTriggers(items: any[], action: 'insert' | 'update') {
