@@ -41,7 +41,7 @@ class LocalStorageDatabase {
   }
 
   public seedDefaults() {
-    if (localStorage.getItem('eon8_db_seeded')) return;
+    if (localStorage.getItem('eon8_db_seeded_v2')) return;
 
     // Seed Profiles
     this.setTable('profiles', [
@@ -71,6 +71,51 @@ class LocalStorageDatabase {
         phone: '+91 98765 00001',
         date_of_birth: '1995-10-22',
         date_of_join: '2024-02-15',
+        is_active: true,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      },
+      {
+        id: 'employee-uuid-2',
+        email: 'rohan@eon8.com',
+        full_name: 'Rohan Gupta',
+        avatar_url: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=150&q=80',
+        role: 'employee',
+        department: 'Engineering',
+        designation: 'Backend Engineer',
+        phone: '+91 98765 00002',
+        date_of_birth: '1997-08-14',
+        date_of_join: '2024-05-01',
+        is_active: true,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      },
+      {
+        id: 'employee-uuid-3',
+        email: 'sneha@eon8.com',
+        full_name: 'Sneha Rao',
+        avatar_url: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=150&q=80',
+        role: 'employee',
+        department: 'Marketing',
+        designation: 'Social Media Lead',
+        phone: '+91 98765 00003',
+        date_of_birth: '1996-03-05',
+        date_of_join: '2024-01-15',
+        is_active: true,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      },
+      {
+        id: 'employee-uuid-4',
+        email: 'vikram@eon8.com',
+        full_name: 'Vikram Malhotra',
+        avatar_url: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=150&q=80',
+        role: 'employee',
+        department: 'HR',
+        designation: 'Talent Acquisition Specialist',
+        phone: '+91 98765 00004',
+        date_of_birth: '1993-11-30',
+        date_of_join: '2023-09-01',
         is_active: true,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
@@ -137,6 +182,15 @@ class LocalStorageDatabase {
       { id: 'b4', user_id: 'employee-uuid-1', leave_type: 'casual', total: 12, used: 4, year: currentYear },
       { id: 'b5', user_id: 'employee-uuid-1', leave_type: 'sick', total: 10, used: 2, year: currentYear },
       { id: 'b6', user_id: 'employee-uuid-1', leave_type: 'earned', total: 15, used: 5, year: currentYear },
+      { id: 'b7', user_id: 'employee-uuid-2', leave_type: 'casual', total: 12, used: 1, year: currentYear },
+      { id: 'b8', user_id: 'employee-uuid-2', leave_type: 'sick', total: 10, used: 0, year: currentYear },
+      { id: 'b9', user_id: 'employee-uuid-2', leave_type: 'earned', total: 15, used: 2, year: currentYear },
+      { id: 'b10', user_id: 'employee-uuid-3', leave_type: 'casual', total: 12, used: 3, year: currentYear },
+      { id: 'b11', user_id: 'employee-uuid-3', leave_type: 'sick', total: 10, used: 1, year: currentYear },
+      { id: 'b12', user_id: 'employee-uuid-3', leave_type: 'earned', total: 15, used: 0, year: currentYear },
+      { id: 'b13', user_id: 'employee-uuid-4', leave_type: 'casual', total: 12, used: 0, year: currentYear },
+      { id: 'b14', user_id: 'employee-uuid-4', leave_type: 'sick', total: 10, used: 0, year: currentYear },
+      { id: 'b15', user_id: 'employee-uuid-4', leave_type: 'earned', total: 15, used: 1, year: currentYear },
     ]);
 
     // Seed Leave Requests
@@ -257,7 +311,7 @@ class LocalStorageDatabase {
       },
     ]);
 
-    localStorage.setItem('eon8_db_seeded', 'true');
+    localStorage.setItem('eon8_db_seeded_v2', 'true');
   }
 
   public get<T>(table: string): T[] {
