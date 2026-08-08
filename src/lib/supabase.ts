@@ -335,6 +335,8 @@ class MockQueryBuilder {
   private isSingle = false;
   private shouldCount = false;
   private isDelete = false;
+  private updateValues: any = null;
+  private insertValues: any = null;
 
   constructor(table: string) {
     this.table = table;
@@ -421,6 +423,47 @@ class MockQueryBuilder {
       return { data: null, error: null };
     }
 
+    if (this.updateValues) {
+      const tableData = mockDb.get<any>(this.table);
+      let updatedItems: any[] = [];
+      const matchIds = this.data.map((item) => item.id);
+      const updatedTable = tableData.map((item) => {
+        if (matchIds.includes(item.id)) {
+          const updated = {
+            ...item,
+            ...this.updateValues,
+            updated_at: new Date().toISOString(),
+          };
+          updatedItems.push(updated);
+          return updated;
+        }
+        return item;
+      });
+      mockDb.set(this.table, updatedTable);
+      this.data = updatedItems;
+      this.handleTriggers(updatedItems, 'update');
+      return { data: this.isSingle ? updatedItems[0] || null : updatedItems, error: null };
+    }
+
+    if (this.insertValues) {
+      const list = Array.isArray(this.insertValues) ? this.insertValues : [this.insertValues];
+      const tableData = mockDb.get<any>(this.table);
+      const newItems = list.map((item) => {
+        const newItem = {
+          id: item.id || Math.random().toString(36).substr(2, 9),
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+          ...item,
+        };
+        tableData.push(newItem);
+        return newItem;
+      });
+      mockDb.set(this.table, tableData);
+      this.data = newItems;
+      this.handleTriggers(newItems, 'insert');
+      return { data: this.isSingle ? newItems[0] || null : newItems, error: null };
+    }
+
     let result: any = this.data;
     if (this.isSingle) {
       result = this.data[0] || null;
@@ -449,55 +492,13 @@ class MockQueryBuilder {
   }
 
   // Mutation operations
-  async insert(values: any | any[]) {
-    const list = Array.isArray(values) ? values : [values];
-    const tableData = mockDb.get<any>(this.table);
-
-    const newItems = list.map((item) => {
-      const newItem = {
-        id: item.id || Math.random().toString(36).substr(2, 9),
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-        ...item,
-      };
-      tableData.push(newItem);
-      return newItem;
-    });
-
-    mockDb.set(this.table, tableData);
-    this.data = newItems;
-
-    // Trigger actions (e.g. notifications)
-    this.handleTriggers(newItems, 'insert');
-
+  insert(values: any | any[]) {
+    this.insertValues = values;
     return this;
   }
 
-  async update(values: any) {
-    const tableData = mockDb.get<any>(this.table);
-    let updatedItems: any[] = [];
-
-    // Filter to be updated elements
-    const matchIds = this.data.map((item) => item.id);
-    const updatedTable = tableData.map((item) => {
-      if (matchIds.includes(item.id)) {
-        const updated = {
-          ...item,
-          ...values,
-          updated_at: new Date().toISOString(),
-        };
-        updatedItems.push(updated);
-        return updated;
-      }
-      return item;
-    });
-
-    mockDb.set(this.table, updatedTable);
-    this.data = updatedItems;
-
-    // Trigger actions (like leave balance update, notify updates)
-    this.handleTriggers(updatedItems, 'update');
-
+  update(values: any) {
+    this.updateValues = values;
     return this;
   }
 
