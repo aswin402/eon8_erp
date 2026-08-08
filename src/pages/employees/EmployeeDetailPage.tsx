@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useAuth } from '@/providers/AuthProvider';
-import { useEmployee, useUpdateEmployee, useDeleteEmployee } from '@/hooks/useEmployees';
+import { useEmployee, useUpdateEmployee, useDeleteEmployee, useHardDeleteEmployee } from '@/hooks/useEmployees';
 import { updateEmployeeSchema, type UpdateEmployeeValues } from '@/validators/employee';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -46,7 +46,8 @@ import {
   Edit2,
   Trash2,
   Clock,
-  Laptop
+  Laptop,
+  Check
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 
@@ -57,12 +58,14 @@ export default function EmployeeDetailPage() {
 
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isDeactivateOpen, setIsDeactivateOpen] = useState(false);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [leaveHistory, setLeaveHistory] = useState<any[]>([]);
   const [wfhHistory, setWfhHistory] = useState<any[]>([]);
 
   const { data: employee, isLoading, refetch } = useEmployee(id || '');
   const updateEmployeeMutation = useUpdateEmployee();
   const deleteEmployeeMutation = useDeleteEmployee();
+  const hardDeleteEmployeeMutation = useHardDeleteEmployee();
 
   // Edit Form Hook
   const form = useForm<UpdateEmployeeValues>({
@@ -121,6 +124,33 @@ export default function EmployeeDetailPage() {
       await deleteEmployeeMutation.mutateAsync(id);
       setIsDeactivateOpen(false);
       refetch();
+    } catch (err: any) {
+      // Handled by hook
+    }
+  };
+
+  const handleReactivate = async () => {
+    if (!id || !employee) return;
+    try {
+      await updateEmployeeMutation.mutateAsync({
+        id,
+        values: {
+          full_name: employee.full_name,
+          is_active: true,
+        },
+      });
+      refetch();
+    } catch (err: any) {
+      // Handled by hook
+    }
+  };
+
+  const handleHardDelete = async () => {
+    if (!id) return;
+    try {
+      await hardDeleteEmployeeMutation.mutateAsync(id);
+      setIsDeleteOpen(false);
+      navigate('/employees');
     } catch (err: any) {
       // Handled by hook
     }
@@ -333,6 +363,37 @@ export default function EmployeeDetailPage() {
                         <Button variant="destructive" onClick={handleDeactivate} disabled={deleteEmployeeMutation.isPending}>
                           {deleteEmployeeMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                           Confirm Deactivation
+                        </Button>
+                      </DialogFooter>
+                    </DialogContent>
+                  </Dialog>
+                )}
+
+                {isAdmin && !isSelf && !employee.is_active && (
+                  <Button variant="outline" className="flex items-center gap-2 h-10 border border-green-500 bg-green-500/5 text-green-500 hover:bg-green-500/10 flex-1 md:flex-initial" onClick={handleReactivate} disabled={updateEmployeeMutation.isPending}>
+                    {updateEmployeeMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Reactivate
+                  </Button>
+                )}
+
+                {isAdmin && !isSelf && (
+                  <Dialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
+                    <DialogTrigger render={
+                      <Button variant="destructive" className="flex items-center gap-2 h-10 border-none flex-1 md:flex-initial bg-red-600 text-white hover:bg-red-700">
+                        <Trash2 className="h-4 w-4" /> Delete Permanently
+                      </Button>
+                    } />
+                    <DialogContent>
+                      <DialogHeader>
+                        <DialogTitle>Delete Employee Permanently</DialogTitle>
+                        <DialogDescription>
+                          Are you sure you want to permanently delete {employee.full_name}? This action is irreversible and will remove all their records from the system.
+                        </DialogDescription>
+                      </DialogHeader>
+                      <DialogFooter className="mt-4">
+                        <Button variant="outline" onClick={() => setIsDeleteOpen(false)}>Cancel</Button>
+                        <Button variant="destructive" onClick={handleHardDelete} disabled={hardDeleteEmployeeMutation.isPending}>
+                          {hardDeleteEmployeeMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                          Confirm Deletion
                         </Button>
                       </DialogFooter>
                     </DialogContent>

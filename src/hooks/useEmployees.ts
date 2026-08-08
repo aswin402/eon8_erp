@@ -145,3 +145,26 @@ export function useDeleteEmployee() {
     },
   });
 }
+
+// Hard Delete employee record
+export function useHardDeleteEmployee() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase
+        .from('profiles')
+        .delete()
+        .eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: EMPLOYEES_KEY });
+      toast.success('Employee record permanently deleted');
+    },
+    onError: (error: Error) => {
+      toast.error(`Failed to delete employee: ${error.message}`);
+    },
+  });
+}
+
